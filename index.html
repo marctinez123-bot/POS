@@ -33,7 +33,7 @@ nav{display:flex;flex-direction:column;gap:6px;flex:1}nav button{text-align:left
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .dish{position:relative;text-align:left;padding:8px;display:flex;flex-direction:column;border-radius:18px;border:2px solid transparent}
 .dish.on{border-color:var(--brand)}.dish span{display:block;padding:8px 40px 2px 4px;color:var(--brand);font-weight:800}.dish b{display:block;color:var(--ink)}.dish small{font-weight:400}
-.dish::after{content:'+';position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--on);display:grid;place-items:center;font-size:1.4rem}
+.dish::after{content:'';position:absolute;right:10px;bottom:10px;width:32px;height:32px;border-radius:50%;background:linear-gradient(var(--on),var(--on)) center/14px 2.5px no-repeat,linear-gradient(var(--on),var(--on)) center/2.5px 14px no-repeat,var(--brand)}
 .pic{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:grid;place-items:center;font-size:3.2rem;background:var(--soft)}
 .dish i{position:absolute;right:14px;top:14px;font-style:normal;background:var(--gold);color:#1d1a0c;border-radius:20px;padding:2px 11px;font-weight:800}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
@@ -59,7 +59,7 @@ button.widget{display:block;width:100%;text-align:left;background:var(--brand);c
 .pie{display:block;width:min(260px,100%);margin:0 auto 12px}.pie .hov{cursor:pointer;stroke:var(--card);stroke-width:2}.pie .hov:hover,.pie .hov:focus{opacity:.75}
 em{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
 #tip{position:fixed;width:160px;white-space:pre-line;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;font-size:.82rem;pointer-events:none;z-index:10}
-.mute{color:var(--mute)}.warn{color:var(--warn)}
+.secs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.secs button{padding:8px 4px}.opts small{flex-basis:100%}.opts small:empty{display:none}input.url{width:100%}#addbox:has(#ns option[value=addons]:checked) .opts{display:none}.row.gone>span,.row.gone>b{text-decoration:line-through;opacity:.55}.moves{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.qr{display:block;width:100%;max-width:260px;margin:8px auto;border-radius:10px;background:#fff}.qr.small{width:80px;margin:0}.mute{color:var(--mute)}.warn{color:var(--warn)}
 input[type=number]{width:100px}textarea{width:100%;height:90px}
 @media(max-width:520px){main{padding-left:10px;padding-right:10px}.menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.box{padding:12px}.total{font-size:2.1rem}input:not([type=number]):not([type=file]):not([type=checkbox]):not(.name),#cash,#np,#ap{width:100%;margin-bottom:6px}.row>span{max-width:100%}.cal{gap:2px}.cal button{border-radius:8px}#where small{display:none}}
 </style>
@@ -127,7 +127,8 @@ function push(){
 function pushMenu(){
   if(!cloud||!db.at)return;
   const photos=[],strip=a=>a.map(({img,...m})=>{if(!img)return m;photos.push([m.id,img]);return {...m,photo:true}});
-  const out={at:db.at,menu:strip(db.menu),addons:strip(db.addons),...(db.rules?{rules:db.rules}:{}),...(db.pass?{pass:db.pass}:{})};
+  for(const k in db.qr||{})photos.push(['qr_'+k,db.qr[k]]);
+  const out={at:db.at,qr:Object.keys(db.qr||{}),menu:strip(db.menu),addons:strip(db.addons),...(db.rules?{rules:db.rules}:{}),...(db.pass?{pass:db.pass}:{})};
   chain=chain.then(async()=>{
     for(const [id,img] of photos)await cloud.doc('photos/'+id).set({img});
     await cloud.doc('config/menu').set(out);
@@ -149,7 +150,9 @@ function watch(){
 let stops=[];
 async function pull(c){
   for(const m of [...c.menu,...c.addons])if(m.photo){const p=await cloud.doc('photos/'+m.id).get();if(p.exists)m.img=p.data().img;delete m.photo}
+  const qr={};for(const k of c.qr||[]){const p=await cloud.doc('photos/qr_'+k).get();if(p.exists)qr[k]=p.data().img}
   if(c.at<=db.at)return;
+  db.qr={...db.qr,...qr};
   db.at=c.at;db.menu=c.menu;db.addons=c.addons;db.rules=c.rules||db.rules;db.pass=c.pass||db.pass;cart={};save();refresh();
 }
 function start(){
@@ -184,7 +187,7 @@ async function excel(){
   if(!list.length&&!ex.length){say('No sales in '+month+' to export.');return}
   const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),n);
   add('Daily totals',[['Date','Customers','Total'],...[...new Set(list.map(s=>s.date))].sort().map(d=>{const l=list.filter(s=>s.date===d);return [d,l.length,sum(l.map(s=>s.total))]}),['Month',list.length,sum(list.map(s=>s.total))]]);
-  add('Orders',[['Date','Time','Type','Item','Quantity','Price','Amount'],...list.flatMap(s=>s.items.map(i=>[s.date,s.time,(i.out??s.type==='Takeout')?'Takeout':'Dine in',i.name,i.qty,i.price,i.qty*i.price]))]);
+  add('Orders',[['Date','Time','Payment','Type','Item','Quantity','Price','Amount'],...list.flatMap(s=>s.items.map(i=>[s.date,s.time,s.pay||'Cash',(i.out??s.type==='Takeout')?'Takeout':'Dine in',i.name,i.qty,i.price,i.qty*i.price]))]);
   add('Items sold',[['Item','Quantity','Sales'],...items(list).map(([n,r])=>[n,r.q,r.a])]);
   add('Expenses',[['Date','Expense','Amount'],...ex.map(x=>[x.date,x.what,x.amount]),['Total sales','',sum(list.map(s=>s.total))],['Total expenses','',sum(ex.map(x=>x.amount))],['Profit','',sum([...list.map(s=>s.total),...ex.map(x=>-x.amount)])]]);
   try{XLSX.writeFile(wb,'sales-'+month+'.xlsx')}
@@ -194,7 +197,7 @@ let msgTimer,assets=true;
 const say=t=>{$('#msg').textContent=t;clearTimeout(msgTimer);if(t&&canSave)msgTimer=setTimeout(()=>$('#msg').textContent='',4000)};
 // A dish shows its uploaded photo, or a drawing-style icon until one is added
 const ICONS={lomi:'🍜',arrozcaldo:'🥣',batchoy:'🍲',pancit:'🍝',softdrinks:'🥤',bread:'🍞','extra egg':'🥚'};
-const pic=(m,c='')=>m.img&&m.img.startsWith('data:')?`<img class="pic ${c}" src="${esc(m.img)}" alt="${esc(m.name)}">`:`<div class="pic ${c}" aria-hidden="true">${ICONS[m.name.toLowerCase()]||'🍽️'}</div>`;
+const pic=(m,c='')=>/^(data:image|https:\/\/)/.test(m.img||'')?`<img class="pic ${c}" src="${esc(m.img)}" alt="${esc(m.name)}">`:`<div class="pic ${c}" aria-hidden="true">${ICONS[m.name.toLowerCase()]||'🍽️'}</div>`;
 async function upload(id,file){
   try{
     const img=await createImageBitmap(file),k=Math.min(1,320/img.width),c=document.createElement('canvas');
@@ -230,13 +233,18 @@ const del=(k,label='Delete')=>`<button class="warn" data-a="${k}">${armed===k?'T
 const views={
 order(){
   const l=lines(), today=sales().filter(s=>s.date===ymd(new Date()));
-  return `<div class="cols"><div><div class="menu">${db.menu.map(m=>{const n=sum(keys(m.id).map(k=>cart[k]||0)),ask=m.half!=null||feeOf(m)>0||eggOf(m)!=null;return `<button class="dish ${n?'on':''}" data-a="${ask?'pick:'+m.id:'add:f'+m.id}">${pic(m)}<span><b>${esc(m.name)}</b>${peso(m.price)}${m.half!=null?`<br><small class="mute">Half ${peso(m.half)}</small>`:''}</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div>
-  <h2 style="margin-top:18px">Add-ons</h2><div class="menu">${db.addons.map(m=>`<button class="dish ${cart['a'+m.id]?'on':''}" data-a="add:a${m.id}">${pic(m)}<span><b>${esc(m.name)}</b>${peso(m.price)}</span>${badge('a'+m.id)}</button>`).join('')||'<p class="mute">Add these in Admin.</p>'}</div></div>
+  return `<div class="cols"><div>${['special','staple','addons'].map(k=>{
+    const add=k==='addons',list=add?db.addons:db.menu.filter(m=>(m.cat||'staple')===k);
+    const card=m=>{if(add)return `<button class="dish ${cart['a'+m.id]?'on':''}" data-a="add:a${m.id}">${pic(m)}<span><b>${esc(m.name)}</b>${peso(m.price)}</span>${badge('a'+m.id)}</button>`;
+      const n=sum(keys(m.id).map(x=>cart[x]||0)),ask=m.half!=null||feeOf(m)>0||eggOf(m)!=null;
+      return `<button class="dish ${n?'on':''}" data-a="${ask?'pick:'+m.id:'add:f'+m.id}">${pic(m)}<span><b>${esc(m.name)}</b>${peso(m.price)}${m.half!=null?`<br><small class="mute">Half ${peso(m.half)}</small>`:''}</span>${n?`<i>${n}</i>`:''}</button>`};
+    return `<h2 style="margin:6px 0 10px">${SECS.find(x=>x[0]===k)[1]}</h2><div class="menu" style="margin-bottom:18px">${list.map(card).join('')||'<p class="mute">Nothing here yet.</p>'}</div>`;
+  }).join('')}</div>
   <div><div class="box" id="ticket"><h2>Current customer</h2>${l.map(i=>`<div class="row"><span>${esc(i.name)}${i.out?' <b class="warn">Takeout</b>':''}<br><small class="mute">${peso(i.price*i.qty)}</small></span><span><button data-a="sub:${i.key}" aria-label="Less">−</button> <b>${i.qty}</b> <button data-a="add:${i.key}" aria-label="More">+</button></span></div>`).join('')||'<p class="mute">Tap a dish to start an order.</p>'}
   <div class="total">${peso(total())}</div>
-  <p><label>Cash received ₱ <input id="cash" type="number" min="0" inputmode="decimal" value="${esc(cash)}"></label></p>
+  ${payHTML(`<p><label>Cash received ₱ <input id="cash" type="number" min="0" inputmode="decimal" value="${esc(cash)}"></label></p>
   <p>${['Exact',50,100,200,500,1000].map(v=>`<button data-a="cash:${v}">${v}</button>`).join(' ')}</p>
-  <h2 id="chg">${change()}</h2>
+  <h2 id="chg">${change()}</h2>`)}
   <button class="pri" data-a="pay" ${l.length?'':'disabled'}>Save sale</button> <button data-a="clear">Clear order</button></div>
   <button class="box widget" data-a="today">Today’s total (${today.length} customers)<span class="total">${peso(sum(today.map(s=>s.total)))}</span><span class="mute">Tap to see orders</span></button></div></div>${l.length?`<button class="pri jump" data-a="jump">View order, ${peso(total())}</button>`:''}`;
 },
@@ -250,9 +258,9 @@ sales(){
   const line=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const profit=(a,b)=>line('Sales',peso(a))+line('Expenses',peso(b))+line(a<b?'Loss':'Profit',peso(Math.abs(sum([a,-b]))));
   const panes={
-    daily:()=>`<button class="box widget" data-a="orders">Total sales on ${day}<span class="total">${peso(got)}</span><span>Tap to see orders (${list.length})</span></button><div class="box"><h2>Sales breakdown</h2>${itemRows(list)}</div>`,
-    expenses:()=>`<div class="box"><h2>Expenses on ${day}</h2><div class="total">${peso(spent)}</div>${dayEx.map(x=>`<div class="row"><span>${esc(x.what)}</span><span>${peso(x.amount)} ${del('void:'+x.id)}</span></div>`).join('')||'<p class="mute">No expenses on this date.</p>'}<p><input id="ew" placeholder="Expense, e.g. noodles" aria-label="Expense"> <input id="ea" type="number" min="0" inputmode="decimal" placeholder="Amount" aria-label="Amount"> <button class="pri" data-a="exp">Add expense</button></p></div>`,
-    profit:()=>`<div class="box"><h2>Profit on ${day}</h2>${profit(got,spent)}</div><div class="box"><h2>Profit for ${name}</h2>${profit(all,monthEx)}</div>`,
+    daily:()=>`<button class="box widget" data-a="orders">Total sales on ${nice(day)}<span class="total">${peso(got)}</span><span>Tap to see orders (${list.length})</span></button><div class="box"><h2>Payments</h2>${['Cash',...BANKS].map(k=>line(k,peso(sum(list.filter(s=>(s.pay||'Cash')===k).map(s=>s.total))))).join('')}</div><div class="box"><h2>Sales breakdown</h2>${itemRows(list)}</div>`,
+    expenses:()=>`<div class="box"><h2>Expenses on ${nice(day)}</h2><div class="total">${peso(spent)}</div>${dayEx.map(x=>`<div class="row"><span>${esc(x.what)}</span><span>${peso(x.amount)} ${del('void:'+x.id)}</span></div>`).join('')||'<p class="mute">No expenses on this date.</p>'}<p><input id="ew" placeholder="Expense, e.g. noodles" aria-label="Expense"> <input id="ea" type="number" min="0" inputmode="decimal" placeholder="Amount" aria-label="Amount"> <button class="pri" data-a="exp">Add expense</button></p></div>`,
+    profit:()=>`<div class="box"><h2>Profit on ${nice(day)}</h2>${profit(got,spent)}</div><div class="box"><h2>Profit for ${name}</h2>${profit(all,monthEx)}</div>`,
     month:()=>`<div class="box"><h2>Income for ${name}</h2><div class="total">${peso(all)}</div>${line('Customers',inMonth.length)}${line('Selling days',open)}${line('Average per selling day',peso(open?all/open:0))}${line('Average per customer',peso(inMonth.length?all/inMonth.length:0))}${line('Best day',all?`${month}-${String(best+1).padStart(2,'0')}, ${peso(totals[best])}`:'none yet')}</div>
       <div class="box"><h2>Daily sales</h2><p class="mute">Hover or tap a bar. Swipe to see the whole month.</p>${barChart(totals,ex,y,m)}</div><div class="box"><h2>Best sellers</h2>${pieChart(items(inMonth))}</div>`};
   return `<div class="narrow"><div class="box"><div class="row"><button data-a="mon:-1" aria-label="Previous month">‹</button><h2>${name}</h2><button data-a="mon:1" aria-label="Next month">›</button></div>
@@ -262,25 +270,25 @@ sales(){
 admin(){
   if(!unlocked)return locked();
   const c=cur(),r=rules();
-  const row=(m,dish)=>`<div class="row" data-row="${m.id}"><button class="grip" aria-label="Drag to move ${esc(m.name)}">⠿</button><label>${pic(m,'thumb')}${assets?`<input type="file" accept="image/*" data-up="${m.id}" hidden>`:''}</label><input class="name" value="${esc(m.name)}" data-f="name" data-id="${m.id}" aria-label="Name"><span>₱ <input type="number" min="0" step="0.25" value="${m.price}" data-f="price" data-id="${m.id}" aria-label="Price"></span>${del('rm:'+m.id,'Remove')}${dish?`<div class="opts">${OPTS.map(([f,t])=>`<label class="check"><input type="checkbox" data-opt="${f}" data-id="${m.id}" ${ticked(m,f)?'checked':''}> ${t}</label>`).join('')}${m.half!=null?`<label class="check">Half price ₱ <input type="number" min="0" step="0.25" value="${m.half}" data-f="half" data-id="${m.id}"></label>`:''}<small class="mute" id="pv${m.id}">${preview(m)}</small></div>`:''}</div>`;
+  const row=(m,dish)=>`<div class="row" data-row="${m.id}"><button class="grip" aria-label="Drag to move ${esc(m.name)}">⠿</button><label>${pic(m,'thumb')}${assets?`<input type="file" accept="image/*" data-up="${m.id}" hidden>`:''}</label><input class="name" value="${esc(m.name)}" data-f="name" data-id="${m.id}" aria-label="Name"><span>₱ <input type="number" min="0" step="0.25" value="${m.price}" data-f="price" data-id="${m.id}" aria-label="Price"></span>${del('rm:'+m.id,'Remove')}<div class="moves"><span>Move to:</span>${SECS.filter(x=>x[0]!==sec).map(([k,t])=>`<button data-a="move:${m.id}:${k}">${t}</button>`).join('')}</div><input class="url" type="url" value="${/^https:/.test(m.img||'')?esc(m.img):''}" data-f="url" data-id="${m.id}" placeholder="Image link (https://…)" aria-label="Image link">${dish?`<div class="opts">${OPTS.map(([f,t])=>`<label class="check"><input type="checkbox" data-opt="${f}" data-id="${m.id}" ${ticked(m,f)?'checked':''}> ${t}</label>`).join('')}${m.half!=null?`<label class="check">Half price ₱ <input type="number" min="0" step="0.25" value="${m.half}" data-f="half" data-id="${m.id}"></label>`:''}<small class="mute" id="pv${m.id}">${preview(m)}</small></div>`:''}</div>`;
   const rule=(k,t)=>`<div class="row"><span>${t}</span><span>₱ <input type="number" min="0" step="0.25" value="${r[k]}" data-rule="${k}" aria-label="${t}"></span></div>`;
-  return `<div class="narrow"><div class="box"><h2>Price rules</h2>${rule('egg','Without egg: subtract')}${rule('fee','Takeout: add')}<p><button data-a="apply">Apply to all ticked dishes</button></p></div>
-  <div class="box"><h2>Menu</h2><p class="mute">Hold ⠿ and drag to reorder. ${assets?'Tap a picture to change the photo.':''}</p><div class="sort" data-list="menu">${c.menu.map(m=>row(m,true)).join('')}</div>
-  <h2 style="margin-top:18px">Add a menu item</h2><p><input id="nn" placeholder="Name"> <input id="np" type="number" min="0" placeholder="Price"></p><div class="opts">${OPTS.map(([f,t])=>`<span class="opt"><label class="check"><input type="checkbox" id="c${f}"> ${t}</label>${f==='half'?'<input id="nhalf" type="number" min="0" step="0.25" placeholder="Half ₱" aria-label="Half price">':''}</span>`).join('')}</div><p><button class="pri" data-a="new">Add item</button></p></div>
-  <div class="box"><h2>Add-ons</h2><div class="sort" data-list="addons">${c.addons.map(m=>row(m)).join('')}</div><p><input id="an" placeholder="Add-on name"> <input id="ap" type="number" min="0" placeholder="Price"> <button class="pri" data-a="newadd">Add add-on</button></p></div>
+  return `<div class="narrow"><div class="box"><h2>Price rules</h2>${rule('egg','Without egg: subtract')}${rule('fee','Takeout: add')}<p class="mute">Changing an amount updates all ticked dishes. Tap Save to keep it.</p></div>
+  ${tabs()}<div class="box"><h2>${SECS.find(x=>x[0]===sec)[1]}</h2><p class="mute">Hold ⠿ and drag to reorder. Tap a picture to upload, or paste an image link.</p><div class="sort" data-list="${sec==='addons'?'addons':'menu'}">${inSec(c).map(m=>row(m,sec!=='addons')).join('')||'<p class="mute">Nothing here yet.</p>'}</div></div>
+  <div class="box" id="addbox"><h2>Add a menu item</h2><p><select id="ns" aria-label="Section for the new item">${SECS.map(([k,t])=>`<option value="${k}" ${k===sec?'selected':''}>${t}</option>`).join('')}</select> <input id="nn" placeholder="Name"> <input id="np" type="number" min="0" placeholder="Price"></p><div class="opts">${OPTS.map(([f,t])=>`<span class="opt"><label class="check"><input type="checkbox" id="c${f}"> ${t}</label>${f==='half'?'<input id="nhalf" type="number" min="0" step="0.25" placeholder="Half ₱" aria-label="Half price">':''}</span>`).join('')}</div><p><button class="pri" data-a="new">Add item</button></p></div>
   <div class="box" id="savebar"><b id="state">${draft?'Unsaved changes':'All changes saved'}</b><span><button data-a="discard" ${draft?'':'disabled'}>Discard</button> <button class="pri" data-a="save" ${draft?'':'disabled'}>Save</button></span></div>
   <button data-a="lock">Lock</button></div>`;
 },
 settings(){
   if(!unlocked)return locked();
   return `<div class="narrow"><div class="box"><h2>Excel export</h2><p><select id="xmm" aria-label="Month">${Array.from({length:12},(_,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${Number(month.slice(5))===i+1?'selected':''}>${new Date(2000,i,1).toLocaleDateString('en-PH',{month:'long'})}</option>`).join('')}</select> <select id="xy" aria-label="Year">${[...new Set([...sales().map(x=>x.date.slice(0,4)),String(new Date().getFullYear()),month.slice(0,4)])].sort().map(y=>`<option ${y===month.slice(0,4)?'selected':''}>${y}</option>`).join('')}</select> <button class="pri" data-a="excel">Export to Excel</button></p></div>
+  <div class="box"><h2>Payment QR codes</h2>${BANKS.map(k=>`<div class="row"><b>${k}</b>${db.qr&&db.qr[k]?`<img class="qr small" src="${esc(db.qr[k])}" alt="${k} QR code">`:'<span class="mute">None yet</span>'}<input type="file" accept="image/*" data-qr="${k}" aria-label="Upload ${k} QR code"></div>`).join('')}</div>
   <div class="box"><h2>Change admin password</h2><p><input id="p0" type="password" placeholder="Current password"> <input id="p1" type="password" placeholder="New password"> <input id="p2" type="password" placeholder="New password again"></p><button class="pri" data-a="newpass">Change password</button></div>
   <div class="box"><h2>Backup</h2><p class="mute">A spare copy of your menu, sales and expenses in case the app’s data is lost. Tap Show backup, copy all the text and save it in your notes or send it to yourself. To get it back, paste it here and tap Restore.</p><textarea id="bk" aria-label="Backup text"></textarea><button data-a="export">Show backup</button> ${del('import','Restore from text')}</div>
   <button data-a="lock">Lock</button></div>`;
 }};
 function ordersHTML(){
   const list=sales().filter(s=>s.date===day);
-  return `<div class="row"><h2>Orders, ${day}</h2><button data-a="shut">Close</button></div>${list.reverse().map(s=>`<div class="row"><span>${esc(s.time)}, ${esc(s.type||'Dine in')}<br><small class="mute">${s.items.map(i=>esc(i.name)+(i.out?' (takeout)':'')+' × '+i.qty).join(', ')}</small></span><b>${peso(s.total)}</b>${del('void:'+s.id,'Void')}</div>`).join('')||'<p class="mute">No orders on this date.</p>'}`;
+  return `<div class="row"><h2>Orders, ${nice(day)}</h2><button data-a="shut">Close</button></div>${list.reverse().map(s=>`<div class="row ${marks.has(s.id)?'gone':''}"><span>${esc(s.time)}, ${esc(s.type||'Dine in')}, ${esc(s.pay||'Cash')}<br><small class="mute">${s.items.map(i=>esc(i.name)+(i.out?' (takeout)':'')+' × '+i.qty).join(', ')}</small></span><b>${peso(s.total)}</b><button class="warn" data-a="mark:${s.id}">${marks.has(s.id)?'Undo':'Void'}</button></div>`).join('')||'<p class="mute">No orders on this date.</p>'}${marks.size?`<p>${marks.size} to void. Enter the admin password to save.</p><p><input id="vp" type="password" autocomplete="off" placeholder="Admin password" aria-label="Admin password"> <button class="pri" data-a="vsave">Save</button></p><p class="warn" role="alert">${verr}</p>`:''}`;
 }
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 try{const t=localStorage.getItem('pos-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
@@ -297,7 +305,7 @@ function calc(m,f,on){
   if(f==='fee'){m.fee=on?r.fee:null;delete m.out;delete m.halfOut}
 }
 const recalc=m=>['noegg','half','fee'].forEach(f=>{if(ticked(m,f))calc(m,f,true)});
-const preview=m=>[eggOf(m)!=null&&'W/o egg '+peso(eggOf(m)),m.half!=null&&'Half '+peso(m.half),feeOf(m)>0&&'Takeout +'+peso(feeOf(m))].filter(Boolean).join(', ')||'Regular price only';
+const preview=m=>[eggOf(m)!=null&&'W/o egg '+peso(eggOf(m)),m.half!=null&&'Half '+peso(m.half),feeOf(m)>0&&'Takeout +'+peso(feeOf(m))].filter(Boolean).join(', ');
 function paint(){
   if(!$('#savebar'))return;
   cur().menu.forEach(m=>{const p=$('#pv'+m.id);if(p)p.textContent=preview(m)});
@@ -331,6 +339,24 @@ function pieChart(all){
   }).join('');
   return `<svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Best sellers">${slices}</svg>${rows.map(([name,r],i)=>`<div class="row"><span><em style="background:${color[i]}"></em>${esc(name)}</span><span>${r.q} sold, ${peso(r.a)}</span></div>`).join('')}`;
 }
+const SECS=[['staple','Staple Food'],['special','Daily Special'],['addons','Add-ons']];
+let sec='staple', marks=new Set(), verr='';
+const inSec=c=>sec==='addons'?c.addons:c.menu.filter(m=>(m.cat||'staple')===sec);
+const tabs=()=>`<div class="secs">${SECS.map(([k,t])=>`<button data-a="sec:${k}" class="${k===sec?'pri':''}" aria-pressed="${k===sec}">${t}</button>`).join('')}</div>`;
+const nice=d=>new Date(d+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const BANKS=['GCash','RCBC'];
+let method='Cash', bank='GCash';
+const pick2=(k,v,on)=>`<button data-a="${k}:${v}" class="${on?'pri':''}" aria-pressed="${on}">${v}</button>`;
+const payHTML=cashPart=>`<p>${['Cash','E-Pay'].map(v=>pick2('method',v,v===method)).join(' ')}</p>${method==='Cash'?cashPart:`<p>${BANKS.map(v=>pick2('bank',v,v===bank)).join(' ')}</p>${db.qr&&db.qr[bank]?`<img class="qr" src="${esc(db.qr[bank])}" alt="${bank} QR code">`:`<p class="mute">No ${bank} QR code yet. Upload it in Settings.</p>`}<p class="mute">Check that the payment arrived before you tap Save sale.</p>`}`;
+async function uploadQR(k,file){
+  try{
+    const img=await createImageBitmap(file),r=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    db.qr={...db.qr,[k]:c.toDataURL('image/jpeg',.85)};db.at=Date.now();
+    if(save()){pushMenu();say(k+' QR code saved.');render()}
+  }catch(e){say('QR code not added. Try a JPG or PNG.')}
+}
 function render(){
   $('#orders').innerHTML=ordersHTML();
   $('nav').innerHTML=[['order','Order'],['sales','Sales'],['admin','Admin'],['settings','Settings']].map(([k,t])=>`<button data-a="tab:${k}" ${k===tab?'aria-current="page"':''}>${t}</button>`).join('')+`<button data-a="theme">${isDark()?'☀️ Light mode':'🌙 Dark mode'}</button>`;
@@ -353,7 +379,9 @@ document.addEventListener('click',async e=>{
   if(a==='tab'){tab=v;if(v!=='admin'&&v!=='settings')unlocked=false}
   if(a==='add')cart[v]=(cart[v]||0)+1;
   if(a==='sub'&&--cart[v]<=0)delete cart[v];
-  if(a==='clear'){cart={};cash=''}
+  if(a==='clear'){cart={};cash='';method='Cash'}
+  if(a==='method'){method=v;cash=''}
+  if(a==='bank')bank=v;
   if(a==='jump'){$('#ticket').scrollIntoView({behavior:'smooth'});return}
   if(a==='pick'){pick(v);return}
   if(a==='close'||a==='add')$('#size').close();
@@ -361,7 +389,18 @@ document.addEventListener('click',async e=>{
   if(a==='excel'){excel();return}
   if(a==='today'){day=ymd(new Date());month=day.slice(0,7)}
   if(a==='today'||a==='orders'){render();$('#orders').showModal();return}
-  if(a==='shut')$('#orders').close();
+  if(a==='shut'){marks.clear();verr='';$('#orders').close()}
+  if(a==='sec')sec=v;
+  if(a==='move'){
+    const to=full.split(':')[2],d=edit(),from=d.menu.some(x=>x.id==v)?'menu':'addons',m=d[from].find(x=>x.id==v);
+    if(m){d[from]=d[from].filter(x=>x!==m);if(to!=='addons')m.cat=to;d[to==='addons'?'addons':'menu'].push(m);say(m.name+' moved to '+SECS.find(x=>x[0]===to)[1]+'. Press Save to keep it.')}
+  }
+  if(a==='mark'){const id=Number(v);marks.has(id)?marks.delete(id):marks.add(id);verr=''}
+  if(a==='vsave'){
+    if(await hash($('#vp').value)!==(db.pass||PASS_HASH)){verr='Wrong admin password.';render();return}
+    for(const x of sales().filter(s=>marks.has(s.id)))mine(x.date).voided.push(x.id);
+    if(save()){marks.clear();verr='';push()}else verr='Could not save.';
+  }
   if(a==='exp'){
     const what=$('#ew').value.trim(),amount=Number($('#ea').value);
     if(!what||!(amount>0)){say('Enter the expense and an amount above 0.');return}
@@ -371,14 +410,14 @@ document.addEventListener('click',async e=>{
   if(a==='pay'){
     const l=lines(),now=new Date();if(!l.length)return;
     if(cash!==''&&Number(cash)<total()){say('Cash is less than the total.');return}
-    const sale={id:Date.now(),type:l.every(i=>i.out)?'Takeout':l.some(i=>i.out)?'Dine in and takeout':'Dine in',date:ymd(now),time:now.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),items:l.map(({name,price,qty,out})=>({name,price,qty,out})),total:total()};
+    const sale={id:Date.now(),pay:method==='Cash'?'Cash':bank,type:l.every(i=>i.out)?'Takeout':l.some(i=>i.out)?'Dine in and takeout':'Dine in',date:ymd(now),time:now.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit'}),items:l.map(({name,price,qty,out})=>({name,price,qty,out})),total:total()};
     const d=mine(sale.date);d.list.push(sale);
-    if(save()){say(cash===''?'Sale saved.':'Sale saved. '+change());cart={};cash='';day=sale.date;month=day.slice(0,7);push()}else d.list.pop();
+    if(save()){say(cash===''?'Sale saved.':'Sale saved. '+change());cart={};cash='';method='Cash';day=sale.date;month=day.slice(0,7);push()}else d.list.pop();
   }
   if(a==='mon'){const [y,m]=month.split('-').map(Number);month=ymd(new Date(y,m-1+Number(v),1)).slice(0,7);day=month+'-01'}
   if(a==='day')day=v;
   if(a==='pane')pane=v;
-  if(a==='void'){const x=[...sales(),...expenses()].find(s=>s.id==v);if(x){mine(x.date).voided.push(x.id);save();push()}}
+  if(a==='void'){const x=expenses().find(s=>s.id==v);if(x){mine(x.date).voided.push(x.id);save();push()}}
   if(a==='login'){if(await hash($('#pw').value)===(db.pass||PASS_HASH))unlocked=true;else{say('Wrong password. Try again.');return}}
   if(a==='lock')unlocked=false;
   if(a==='newpass'){
@@ -388,17 +427,17 @@ document.addEventListener('click',async e=>{
     db.pass=await hash(n);db.at=Date.now();if(!save())return;pushMenu();say('Password changed.');
   }
   if(a==='rm'){const d=edit();d.menu=d.menu.filter(m=>m.id!=v);d.addons=d.addons.filter(m=>m.id!=v)}
-  if(a==='new'||a==='newadd'){
-    const dish=a==='new',n=$(dish?'#nn':'#an').value.trim(),raw=$(dish?'#np':'#ap').value,p=Number(raw);
+  if(a==='new'){
+    const to=$('#ns').value,n=$('#nn').value.trim(),raw=$('#np').value,p=Number(raw);
     if(!n||!raw||p<0){say('Enter a name and a price of 0 or more.');return}
     const item={id:Date.now(),name:n,price:p};
-    if(dish){
+    if(to!=='addons'){
+      item.cat=to;
       for(const [f] of OPTS)calc(item,f,$('#c'+f).checked);
       if($('#chalf').checked){const h=$('#nhalf').value;if(h===''||Number(h)<0){say('Enter the half price.');return}item.half=Number(h)}
     }
-    edit()[dish?'menu':'addons'].push(item);say('Added. Press Save to keep it.');
+    edit()[to==='addons'?'addons':'menu'].push(item);sec=to;say('Added. Press Save to keep it.');
   }
-  if(a==='apply'){edit().menu.forEach(recalc);paint();return}
   if(a==='discard'){draft=null;say('Changes discarded.')}
   if(a==='save'){
     const old=db.at;Object.assign(db,draft);db.at=Math.max(Date.now(),old+1);
@@ -406,7 +445,7 @@ document.addEventListener('click',async e=>{
   }
   if(a==='export'){$('#bk').value=JSON.stringify(db);$('#bk').select();return}
   if(a==='import'){
-    try{const d=convert(JSON.parse($('#bk').value));if(!d)throw 0;for(const k in d.days){db.days[k]=merge(db.days[k],d.days[k]);if(!db.dirty.includes(k))db.dirty.push(k)}db.menu=d.menu;db.addons=d.addons;db.rules=d.rules||db.rules;draft=null;db.at=Date.now();cart={};canSave=true;save();push();pushMenu();say('Backup restored.')}
+    try{const d=convert(JSON.parse($('#bk').value));if(!d)throw 0;for(const k in d.days){db.days[k]=merge(db.days[k],d.days[k]);if(!db.dirty.includes(k))db.dirty.push(k)}db.menu=d.menu;db.addons=d.addons;db.rules=d.rules||db.rules;db.qr={...db.qr,...d.qr};draft=null;db.at=Date.now();cart={};canSave=true;save();push();pushMenu();say('Backup restored.')}
     catch(x){say('That text is not a valid backup. Paste the whole backup.')}
   }
   render();
@@ -414,6 +453,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target.id==='cash'){cash=e.target.value;$('#chg').textContent=change()}});
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.qr){if(t.files[0])uploadQR(t.dataset.qr,t.files[0]);return}
   if(t.id==='noegg'){pick(t.dataset.id,t.checked);return}
   if(t.id==='xmm'||t.id==='xy'){month=$('#xy').value+'-'+$('#xmm').value;day=month+'-01';watch();return}
   if(t.dataset.opt){const m=edit().menu.find(x=>x.id==t.dataset.id);if(m){calc(m,t.dataset.opt,t.checked);render()}return}
@@ -421,6 +461,11 @@ document.addEventListener('change',e=>{
   if(e.target.dataset.up){const f=e.target.files[0];if(f)upload(e.target.dataset.up,f);return}
   const {f,id}=e.target.dataset;if(!f)return;
   const d=edit(),m=[...d.menu,...d.addons].find(x=>x.id==id),v=e.target.value.trim();if(!m)return;
+  if(f==='url'){
+    if(v&&!/^https:\/\/\S+$/i.test(v)){say('Paste a link that starts with https://');e.target.value='';return}
+    if(v)m.img=v;else if(/^https:/.test(m.img||''))delete m.img;
+    render();return;
+  }
   if(!v||(f!=='name'&&Number(v)<0)){e.target.value=m[f];return}
   m[f]=f==='name'?v:Number(v);if(f==='price'&&d.menu.includes(m))recalc(m);paint();
 });
@@ -438,8 +483,10 @@ const drop=()=>{
   if(!drag)return;
   const list=drag.parentNode,k=list.dataset.list,ids=[...list.children].map(r=>r.dataset.row);
   drag.classList.remove('drag');drag=null;
-  if(ids.join()===cur()[k].map(x=>String(x.id)).join())return;
-  const d=edit();d[k].sort((a,b)=>ids.indexOf(String(a.id))-ids.indexOf(String(b.id)));paint();
+  const shown=cur()[k].filter(x=>ids.includes(String(x.id)));
+  if(ids.join()===shown.map(x=>String(x.id)).join())return;
+  const d=edit(),picked=ids.map(id=>d[k].find(x=>String(x.id)===id));let i=0;
+  d[k]=d[k].map(x=>ids.includes(String(x.id))?picked[i++]:x);paint();
 };
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 // Chart tooltip for mouse, touch and keyboard
@@ -452,7 +499,9 @@ const tip=e=>{
 };
 addEventListener('scroll',()=>$('#tip').hidden=true,true);
 ['pointerover','click','focusin'].forEach(n=>document.addEventListener(n,tip));
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lp'||e.target.id==='em'))signIn();if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=login]').click()});
+$('#orders').addEventListener('close',()=>{marks.clear();verr=''});
+document.addEventListener('error',e=>{if(e.target.matches?.('img.pic')){const d=document.createElement('div');d.className=e.target.className;d.textContent='🍽️';e.target.replaceWith(d)}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='vp')$('[data-a=vsave]').click();if(e.key==='Enter'&&(e.target.id==='lp'||e.target.id==='em'))signIn();if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=login]').click()});
 addEventListener('storage',()=>{load();render()});
 load();render();connect();
 addEventListener('online',()=>{watched='';watch();push();pushMenu()});
