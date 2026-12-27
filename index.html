@@ -51,7 +51,15 @@ button.widget{display:block;width:100%;text-align:left;background:var(--brand);c
 #msg{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:5;text-align:center}#msg:empty{display:none}
 .jump{display:none}
 @media(max-width:820px){.jump{display:block;position:fixed;left:14px;right:14px;width:calc(100% - 28px);bottom:calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 16px #0005;min-height:52px}}
-.check{display:inline-flex;align-items:center;gap:8px;min-height:44px}input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand)}.opts{width:100%;display:flex;flex-wrap:wrap;gap:4px 18px}.opt{display:inline-flex;align-items:center;gap:8px}.opt:has(.check input:not(:checked))>input{display:none}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px;min-height:44px}.grip{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:9px 12px;font-size:1.2rem}.row.drag{background:var(--soft);outline:2px dashed var(--brand)}input.name{flex:1;min-width:120px}#savebar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:2px solid var(--brand);z-index:2}.chart{position:relative;margin:10px 0}.bars .bar{flex:1;height:100%;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:var(--soft);display:flex;align-items:flex-end}.bar span{display:block;width:100%;background:var(--brand);border-radius:4px 4px 0 0}.bar:hover span,.bar:focus span{background:var(--gold)}#tip{position:absolute;bottom:100%;left:clamp(0px,calc(var(--x) - 80px),calc(100% - 160px));width:160px;white-space:pre-line;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;font-size:.82rem;pointer-events:none}#acct{padding:6px 10px;font-size:.8rem}#login input{width:100%}.mute{color:var(--mute)}.warn{color:var(--warn)}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px}input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand)}.opts{width:100%;display:flex;flex-wrap:wrap;gap:4px 18px}.opt{display:inline-flex;align-items:center;gap:8px}.opt:has(.check input:not(:checked))>input{display:none}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px;min-height:44px}.grip{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;padding:9px 12px;font-size:1.2rem}.row.drag{background:var(--soft);outline:2px dashed var(--brand)}input.name{flex:1;min-width:120px}#savebar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:2px solid var(--brand);z-index:2}.panes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}@media(min-width:600px){.panes{grid-template-columns:repeat(4,1fr)}}
+.graph{display:flex;gap:8px;padding-top:8px}.yaxis{position:relative;width:52px;height:220px;font-size:.68rem;color:var(--mute)}.yaxis span{position:absolute;right:0;transform:translateY(50%)}
+.scroll{flex:1;overflow-x:auto;padding-top:8px;margin-top:-8px}.plot{display:flex;gap:4px;min-width:620px}.col{flex:1;text-align:center}.col small{display:block;font-size:.65rem;color:var(--mute);margin-top:4px}
+.plot .bar{display:flex;align-items:flex-end;justify-content:center;width:100%;height:220px;min-height:0;padding:0;border:0;border-radius:0;border-bottom:2px solid var(--ink);background:repeating-linear-gradient(to top,transparent 0 54px,var(--line) 54px 55px)}
+.bar span{display:block;width:75%;background:var(--brand);border-radius:4px 4px 0 0}.bar:hover span,.bar:focus span{background:var(--gold)}
+.pie{display:block;width:min(260px,100%);margin:0 auto 12px}.pie .hov{cursor:pointer;stroke:var(--card);stroke-width:2}.pie .hov:hover,.pie .hov:focus{opacity:.75}
+em{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+#tip{position:fixed;width:160px;white-space:pre-line;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;font-size:.82rem;pointer-events:none;z-index:10}
+.mute{color:var(--mute)}.warn{color:var(--warn)}
 input[type=number]{width:100px}textarea{width:100%;height:90px}
 @media(max-width:520px){main{padding-left:10px;padding-right:10px}.menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.box{padding:12px}.total{font-size:2.1rem}input:not([type=number]):not([type=file]):not([type=checkbox]):not(.name),#cash,#np,#ap{width:100%;margin-bottom:6px}.row>span{max-width:100%}.cal{gap:2px}.cal button{border-radius:8px}#where small{display:none}}
 </style>
@@ -63,6 +71,7 @@ input[type=number]{width:100px}textarea{width:100%;height:90px}
 <p id="msg" role="status"></p>
 <div id="view"></div>
 <dialog id="login" aria-label="Sign in"><h2>Sign in to sync</h2><p><input id="em" type="email" autocomplete="username" placeholder="Email" aria-label="Email"></p><p><input id="lp" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"></p><p id="lerr" class="warn"></p><button class="pri" data-a="signin">Sign in</button> <button data-a="lclose">Cancel</button></dialog>
+<div id="tip" hidden></div>
 <dialog id="size" aria-label="Choose a size"></dialog>
 <dialog id="orders" aria-label="Orders"></dialog>
 </main>
@@ -235,30 +244,29 @@ sales(){
   const [y,m]=month.split('-').map(Number), first=new Date(y,m-1,1), n=new Date(y,m,0).getDate();
   const inMonth=sales().filter(s=>s.date.startsWith(month)), ex=expenses(), monthEx=sum(ex.filter(x=>x.date.startsWith(month)).map(x=>x.amount));
   const totals=Array.from({length:n},(_,i)=>sum(inMonth.filter(s=>s.date===month+'-'+String(i+1).padStart(2,'0')).map(s=>s.total)));
-  const max=Math.max(...totals,1), all=sum(totals), open=totals.filter(t=>t>0).length, best=totals.indexOf(Math.max(...totals));
+  const all=sum(totals), open=totals.filter(t=>t>0).length, best=totals.indexOf(Math.max(...totals));
   const list=sales().filter(s=>s.date===day), dayEx=ex.filter(x=>x.date===day), got=sum(list.map(s=>s.total)), spent=sum(dayEx.map(x=>x.amount));
   const name=first.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
   const line=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+  const profit=(a,b)=>line('Sales',peso(a))+line('Expenses',peso(b))+line(a<b?'Loss':'Profit',peso(Math.abs(sum([a,-b]))));
+  const panes={
+    daily:()=>`<button class="box widget" data-a="orders">Total sales on ${day}<span class="total">${peso(got)}</span><span>Tap to see orders (${list.length})</span></button><div class="box"><h2>Sales breakdown</h2>${itemRows(list)}</div>`,
+    expenses:()=>`<div class="box"><h2>Expenses on ${day}</h2><div class="total">${peso(spent)}</div>${dayEx.map(x=>`<div class="row"><span>${esc(x.what)}</span><span>${peso(x.amount)} ${del('void:'+x.id)}</span></div>`).join('')||'<p class="mute">No expenses on this date.</p>'}<p><input id="ew" placeholder="Expense, e.g. noodles" aria-label="Expense"> <input id="ea" type="number" min="0" inputmode="decimal" placeholder="Amount" aria-label="Amount"> <button class="pri" data-a="exp">Add expense</button></p></div>`,
+    profit:()=>`<div class="box"><h2>Profit on ${day}</h2>${profit(got,spent)}</div><div class="box"><h2>Profit for ${name}</h2>${profit(all,monthEx)}</div>`,
+    month:()=>`<div class="box"><h2>Income for ${name}</h2><div class="total">${peso(all)}</div>${line('Customers',inMonth.length)}${line('Selling days',open)}${line('Average per selling day',peso(open?all/open:0))}${line('Average per customer',peso(inMonth.length?all/inMonth.length:0))}${line('Best day',all?`${month}-${String(best+1).padStart(2,'0')}, ${peso(totals[best])}`:'none yet')}</div>
+      <div class="box"><h2>Daily sales</h2><p class="mute">Hover or tap a bar. Swipe to see the whole month.</p>${barChart(totals,ex,y,m)}</div><div class="box"><h2>Best sellers</h2>${pieChart(items(inMonth))}</div>`};
   return `<div class="narrow"><div class="box"><div class="row"><button data-a="mon:-1" aria-label="Previous month">‹</button><h2>${name}</h2><button data-a="mon:1" aria-label="Next month">›</button></div>
   <div class="cal">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<span>${d}</span>`).join('')}${'<span></span>'.repeat(first.getDay())}${totals.map((t,i)=>{const d=month+'-'+String(i+1).padStart(2,'0');return `<button class="${d===day?'sel':''}" data-a="day:${d}">${i+1}<small>${t?'₱'+Math.round(t):''}</small></button>`}).join('')}</div></div>
-  <button class="box widget" data-a="orders">Total sales on ${day}<span class="total">${peso(got)}</span><span class="mute">Tap to see orders (${list.length})</span></button>
-  <div class="box"><h2>Sales breakdown</h2>${itemRows(list)}</div>
-  <div class="box"><h2>Expenses and profit</h2>${dayEx.map(x=>`<div class="row"><span>${esc(x.what)}</span><span>${peso(x.amount)} ${del('void:'+x.id)}</span></div>`).join('')||'<p class="mute">No expenses on this date.</p>'}
-  <p><input id="ew" placeholder="Expense, e.g. noodles" aria-label="Expense"> <input id="ea" type="number" min="0" inputmode="decimal" placeholder="Amount" aria-label="Amount"> <button class="pri" data-a="exp">Add expense</button></p>
-  ${line('Sales',peso(got))}${line('Expenses',peso(spent))}${line(got<spent?'Loss':'Profit',peso(Math.abs(sum([got,-spent]))))}</div>
-  <div class="box"><h2>Month statistics, ${name}</h2><div class="total">${peso(all)}</div>
-  ${line('Expenses',peso(monthEx))}${line(all<monthEx?'Loss':'Profit',peso(Math.abs(sum([all,-monthEx]))))}${line('Customers',inMonth.length)}${line('Selling days',open)}${line('Average per selling day',peso(open?all/open:0))}${line('Average per customer',peso(inMonth.length?all/inMonth.length:0))}${line('Best day',all?`${month}-${String(best+1).padStart(2,'0')}, ${peso(totals[best])}`:'none yet')}
-  <div class="chart"><div class="mute">Highest day: ${peso(Math.max(...totals))}. Hover or tap a bar.</div><div class="bars">${totals.map((t,i)=>{const d=month+'-'+String(i+1).padStart(2,'0'),p=sum([t,-sum(ex.filter(x=>x.date===d).map(x=>x.amount))]);return `<button class="bar" style="--x:${(i+.5)/n*100}%" data-tip="${new Date(y,m-1,i+1).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}&#10;Sales: ${peso(t)}&#10;${p<0?'Loss':'Profit'}: ${peso(Math.abs(p))}" aria-label="Day ${i+1}, sales ${peso(t)}"><span style="height:${t/max*100}%"></span></button>`}).join('')}</div><div class="row mute"><span>1</span><span>${Math.ceil(n/2)}</span><span>${n}</span></div><div id="tip" hidden></div></div>
-  <h2>Best sellers</h2>${itemRows(inMonth)}</div></div>`;
+  <div class="panes">${[['daily','Daily sales'],['expenses','Expenses'],['profit','Profit'],['month','Monthly income']].map(([k,t])=>`<button data-a="pane:${k}" class="${k===pane?'pri':''}" aria-pressed="${k===pane}">${t}</button>`).join('')}</div>${panes[pane]()}</div>`;
 },
 admin(){
   if(!unlocked)return locked();
   const c=cur(),r=rules();
-  const row=(m,dish)=>`<div class="row" data-row="${m.id}"><button class="grip" aria-label="Drag to move ${esc(m.name)}">⠿</button><label>${pic(m,'thumb')}${assets?`<input type="file" accept="image/*" data-up="${m.id}" hidden>`:''}</label><input class="name" value="${esc(m.name)}" data-f="name" data-id="${m.id}" aria-label="Name"><span>₱ <input type="number" min="0" step="0.25" value="${m.price}" data-f="price" data-id="${m.id}" aria-label="Price"></span>${del('rm:'+m.id,'Remove')}${dish?`<div class="opts">${OPTS.map(([f,t])=>`<label class="check"><input type="checkbox" data-opt="${f}" data-id="${m.id}" ${ticked(m,f)?'checked':''}> ${t}</label>`).join('')}<small class="mute" id="pv${m.id}">${preview(m)}</small></div>`:''}</div>`;
+  const row=(m,dish)=>`<div class="row" data-row="${m.id}"><button class="grip" aria-label="Drag to move ${esc(m.name)}">⠿</button><label>${pic(m,'thumb')}${assets?`<input type="file" accept="image/*" data-up="${m.id}" hidden>`:''}</label><input class="name" value="${esc(m.name)}" data-f="name" data-id="${m.id}" aria-label="Name"><span>₱ <input type="number" min="0" step="0.25" value="${m.price}" data-f="price" data-id="${m.id}" aria-label="Price"></span>${del('rm:'+m.id,'Remove')}${dish?`<div class="opts">${OPTS.map(([f,t])=>`<label class="check"><input type="checkbox" data-opt="${f}" data-id="${m.id}" ${ticked(m,f)?'checked':''}> ${t}</label>`).join('')}${m.half!=null?`<label class="check">Half price ₱ <input type="number" min="0" step="0.25" value="${m.half}" data-f="half" data-id="${m.id}"></label>`:''}<small class="mute" id="pv${m.id}">${preview(m)}</small></div>`:''}</div>`;
   const rule=(k,t)=>`<div class="row"><span>${t}</span><span>₱ <input type="number" min="0" step="0.25" value="${r[k]}" data-rule="${k}" aria-label="${t}"></span></div>`;
-  return `<div class="narrow"><div class="box"><h2>Price rules</h2>${rule('egg','Without egg: subtract')}${rule('half','Half: price ÷ 2, then add')}${rule('fee','Takeout: add')}<p><button data-a="apply">Apply to all ticked dishes</button></p></div>
+  return `<div class="narrow"><div class="box"><h2>Price rules</h2>${rule('egg','Without egg: subtract')}${rule('fee','Takeout: add')}<p><button data-a="apply">Apply to all ticked dishes</button></p></div>
   <div class="box"><h2>Menu</h2><p class="mute">Hold ⠿ and drag to reorder. ${assets?'Tap a picture to change the photo.':''}</p><div class="sort" data-list="menu">${c.menu.map(m=>row(m,true)).join('')}</div>
-  <h2 style="margin-top:18px">Add a menu item</h2><p><input id="nn" placeholder="Name"> <input id="np" type="number" min="0" placeholder="Price"></p><div class="opts">${OPTS.map(([f,t])=>`<label class="check"><input type="checkbox" id="c${f}"> ${t}</label>`).join('')}</div><p><button class="pri" data-a="new">Add item</button></p></div>
+  <h2 style="margin-top:18px">Add a menu item</h2><p><input id="nn" placeholder="Name"> <input id="np" type="number" min="0" placeholder="Price"></p><div class="opts">${OPTS.map(([f,t])=>`<span class="opt"><label class="check"><input type="checkbox" id="c${f}"> ${t}</label>${f==='half'?'<input id="nhalf" type="number" min="0" step="0.25" placeholder="Half ₱" aria-label="Half price">':''}</span>`).join('')}</div><p><button class="pri" data-a="new">Add item</button></p></div>
   <div class="box"><h2>Add-ons</h2><div class="sort" data-list="addons">${c.addons.map(m=>row(m)).join('')}</div><p><input id="an" placeholder="Add-on name"> <input id="ap" type="number" min="0" placeholder="Price"> <button class="pri" data-a="newadd">Add add-on</button></p></div>
   <div class="box" id="savebar"><b id="state">${draft?'Unsaved changes':'All changes saved'}</b><span><button data-a="discard" ${draft?'':'disabled'}>Discard</button> <button class="pri" data-a="save" ${draft?'':'disabled'}>Save</button></span></div>
   <button data-a="lock">Lock</button></div>`;
@@ -285,7 +293,7 @@ const ticked=(m,f)=>f==='noegg'?eggOf(m)!=null:f==='half'?m.half!=null:feeOf(m)>
 function calc(m,f,on){
   const r=rules();
   if(f==='noegg')m.noegg=on?Math.max(0,sum([m.price,-r.egg])):null;
-  if(f==='half')m.half=on?sum([m.price/2,r.half]):null;
+  if(f==='half')m.half=on?m.half??Math.round(m.price/2):null;
   if(f==='fee'){m.fee=on?r.fee:null;delete m.out;delete m.halfOut}
 }
 const recalc=m=>['noegg','half','fee'].forEach(f=>{if(ticked(m,f))calc(m,f,true)});
@@ -297,11 +305,37 @@ function paint(){
   $('[data-a=save]').disabled=$('[data-a=discard]').disabled=!draft;
 }
 const OPTS=[['noegg','W/o egg'],['half','Half'],['fee','Takeout add']];
+let pane='daily';
+function barChart(totals,ex,y,m){
+  // Round the top of the axis to a tidy number: four equal steps of 1, 2, 2.5 or 5
+  const need=Math.max(...totals,100)/4, mag=10**Math.floor(Math.log10(need)), step=[1,2,2.5,5,10].find(k=>k*mag>=need)*mag, top=step*4;
+  const axis=[4,3,2,1,0].map(i=>`<span style="bottom:${i*25}%">₱${(step*i).toLocaleString('en-PH')}</span>`).join('');
+  const bars=totals.map((t,i)=>{
+    const d=month+'-'+String(i+1).padStart(2,'0'), p=sum([t,-sum(ex.filter(x=>x.date===d).map(x=>x.amount))]);
+    const tip=`${new Date(y,m-1,i+1).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'})}&#10;Sales: ${peso(t)}&#10;${p<0?'Loss':'Profit'}: ${peso(Math.abs(p))}`;
+    return `<div class="col"><button class="hov bar" data-tip="${tip}" aria-label="${tip}"><span style="height:${t/top*100}%"></span></button><small>${i+1}</small></div>`;
+  }).join('');
+  return `<div class="graph"><div class="yaxis">${axis}</div><div class="scroll"><div class="plot">${bars}</div></div></div>`;
+}
+function pieChart(all){
+  if(!all.length)return '<p class="mute">No sales yet.</p>';
+  const rows=all.length>8?[...all.slice(0,7),['Others',all.slice(7).reduce((t,[,r])=>({q:t.q+r.q,a:t.a+r.a}),{q:0,a:0})]]:all;
+  const color=['#0d8a7e','#ffc93e','#e8633a','#5b7fd6','#a666c9','#63a84a','#d9568a','#8b9693'];
+  const total=rows.reduce((t,[,r])=>t+r.q,0), at=f=>`${100+95*Math.sin(f*2*Math.PI)} ${100-95*Math.cos(f*2*Math.PI)}`;
+  let from=0;
+  const slices=rows.map(([name,r],i)=>{
+    const to=from+r.q/total, tip=`${esc(name)}&#10;Sold: ${r.q}&#10;Total: ${peso(r.a)}`;
+    const attrs=`class="hov" tabindex="0" fill="${color[i]}" data-tip="${tip}" aria-label="${tip}"`;
+    const out=rows.length===1?`<circle cx="100" cy="100" r="95" ${attrs}/>`:`<path d="M100 100 L${at(from)} A95 95 0 ${to-from>.5?1:0} 1 ${at(to)} Z" ${attrs}/>`;
+    from=to;return out;
+  }).join('');
+  return `<svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Best sellers">${slices}</svg>${rows.map(([name,r],i)=>`<div class="row"><span><em style="background:${color[i]}"></em>${esc(name)}</span><span>${r.q} sold, ${peso(r.a)}</span></div>`).join('')}`;
+}
 function render(){
   $('#orders').innerHTML=ordersHTML();
   $('nav').innerHTML=[['order','Order'],['sales','Sales'],['admin','Admin'],['settings','Settings']].map(([k,t])=>`<button data-a="tab:${k}" ${k===tab?'aria-current="page"':''}>${t}</button>`).join('')+`<button data-a="theme">${isDark()?'☀️ Light mode':'🌙 Dark mode'}</button>`;
   $('#where').innerHTML=`${{order:'Order',sales:'Sales',admin:'Admin',settings:'Settings'}[tab]}<small>${new Date().toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</small>`;
-  $('#view').innerHTML=views[tab]();watch();
+  $('#view').innerHTML=views[tab]();const sc=$('.scroll');if(sc)sc.scrollLeft=(Number(day.slice(8))-.5)*sc.scrollWidth/sc.querySelectorAll('.col').length-sc.clientWidth/2;watch();
 }
 document.addEventListener('click',async e=>{
   if(e.target.id==='drawer'){e.target.close();return}
@@ -343,6 +377,7 @@ document.addEventListener('click',async e=>{
   }
   if(a==='mon'){const [y,m]=month.split('-').map(Number);month=ymd(new Date(y,m-1+Number(v),1)).slice(0,7);day=month+'-01'}
   if(a==='day')day=v;
+  if(a==='pane')pane=v;
   if(a==='void'){const x=[...sales(),...expenses()].find(s=>s.id==v);if(x){mine(x.date).voided.push(x.id);save();push()}}
   if(a==='login'){if(await hash($('#pw').value)===(db.pass||PASS_HASH))unlocked=true;else{say('Wrong password. Try again.');return}}
   if(a==='lock')unlocked=false;
@@ -357,7 +392,10 @@ document.addEventListener('click',async e=>{
     const dish=a==='new',n=$(dish?'#nn':'#an').value.trim(),raw=$(dish?'#np':'#ap').value,p=Number(raw);
     if(!n||!raw||p<0){say('Enter a name and a price of 0 or more.');return}
     const item={id:Date.now(),name:n,price:p};
-    if(dish)for(const [f] of OPTS)calc(item,f,$('#c'+f).checked);
+    if(dish){
+      for(const [f] of OPTS)calc(item,f,$('#c'+f).checked);
+      if($('#chalf').checked){const h=$('#nhalf').value;if(h===''||Number(h)<0){say('Enter the half price.');return}item.half=Number(h)}
+    }
     edit()[dish?'menu':'addons'].push(item);say('Added. Press Save to keep it.');
   }
   if(a==='apply'){edit().menu.forEach(recalc);paint();return}
@@ -378,12 +416,12 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='noegg'){pick(t.dataset.id,t.checked);return}
   if(t.id==='xmm'||t.id==='xy'){month=$('#xy').value+'-'+$('#xmm').value;day=month+'-01';watch();return}
-  if(t.dataset.opt){const m=edit().menu.find(x=>x.id==t.dataset.id);if(m){calc(m,t.dataset.opt,t.checked);paint()}return}
+  if(t.dataset.opt){const m=edit().menu.find(x=>x.id==t.dataset.id);if(m){calc(m,t.dataset.opt,t.checked);render()}return}
   if(t.dataset.rule){const n=Number(t.value),k=t.dataset.rule;if(t.value===''||n<0){t.value=rules()[k];return}const d=edit();d.rules[k]=n;d.menu.forEach(recalc);paint();return}
   if(e.target.dataset.up){const f=e.target.files[0];if(f)upload(e.target.dataset.up,f);return}
   const {f,id}=e.target.dataset;if(!f)return;
   const d=edit(),m=[...d.menu,...d.addons].find(x=>x.id==id),v=e.target.value.trim();if(!m)return;
-  if(!v||(f==='price'&&Number(v)<0)){e.target.value=m[f];return}
+  if(!v||(f!=='name'&&Number(v)<0)){e.target.value=m[f];return}
   m[f]=f==='name'?v:Number(v);if(f==='price'&&d.menu.includes(m))recalc(m);paint();
 });
 // Drag a row by its grip to change the order
@@ -405,7 +443,14 @@ const drop=()=>{
 };
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 // Chart tooltip for mouse, touch and keyboard
-const tip=e=>{const b=e.target.closest?.('.bar'),t=$('#tip');if(!t)return;t.hidden=!b;if(b){t.textContent=b.dataset.tip;t.style.setProperty('--x',b.style.getPropertyValue('--x'))}};
+const tip=e=>{
+  const b=e.target.closest?.('.hov'),t=$('#tip');t.hidden=!b;if(!b)return;
+  t.textContent=b.getAttribute('data-tip');
+  const r=(b.querySelector('span')||b).getBoundingClientRect(),mouse=e.clientX!=null&&e.clientX>0;
+  const x=mouse?e.clientX:r.left+r.width/2,yy=mouse?e.clientY:r.top;
+  t.style.left=Math.max(8,Math.min(x-80,innerWidth-168))+'px';t.style.top=Math.max(8,yy-t.offsetHeight-12)+'px';
+};
+addEventListener('scroll',()=>$('#tip').hidden=true,true);
 ['pointerover','click','focusin'].forEach(n=>document.addEventListener(n,tip));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lp'||e.target.id==='em'))signIn();if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=login]').click()});
 addEventListener('storage',()=>{load();render()});
